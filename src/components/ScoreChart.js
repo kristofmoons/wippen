@@ -12,7 +12,6 @@ import {
 } from "chart.js";
 import { prepareChartData } from "../utils/gameUtils";
 
-// Register Chart.js components
 ChartJS.register(
   CategoryScale,
   LinearScale,
@@ -23,11 +22,6 @@ ChartJS.register(
   Legend
 );
 
-/**
- * Get chart options based on dark mode
- * @param {boolean} isDarkMode - Whether dark mode is enabled
- * @returns {Object} - Chart options
- */
 const getChartOptions = (isDarkMode) => {
   const textColor = isDarkMode ? "#ffffff" : "#666666";
   const gridColor = isDarkMode
@@ -89,26 +83,17 @@ const getChartOptions = (isDarkMode) => {
   };
 };
 
-/**
- * Line chart component for displaying score progression
- */
 const ScoreChart = ({ rounds }) => {
-  const [chartData, setChartData] = useState({
-    labels: [],
-    datasets: [],
-  });
   const [isDarkMode, setIsDarkMode] = useState(false);
+  const chartData = prepareChartData(rounds);
 
-  // Check for dark mode
   useEffect(() => {
     const checkDarkMode = () => {
       setIsDarkMode(document.body.classList.contains("dark-mode"));
     };
 
-    // Initial check
     checkDarkMode();
 
-    // Watch for changes to body class
     const observer = new MutationObserver(checkDarkMode);
     observer.observe(document.body, {
       attributes: true,
@@ -117,10 +102,6 @@ const ScoreChart = ({ rounds }) => {
 
     return () => observer.disconnect();
   }, []);
-
-  useEffect(() => {
-    setChartData(prepareChartData(rounds));
-  }, [rounds]);
 
   return (
     <div className="chart-container" style={{ height: "400px" }}>

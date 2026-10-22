@@ -1,121 +1,54 @@
-/**
- * Utility functions for Wippen Score Tracker
- */
+import { SPECIAL_CARDS } from '../constants/gameConfig';
 
-// Distinct colors for player lines - easy to distinguish
 const PLAYER_COLORS = [
-  '#3498db', // Blue
-  '#2ecc71', // Green
-  '#e74c3c', // Red
-  '#f39c12', // Orange
-  '#9b59b6', // Purple
-  '#1abc9c', // Teal
-  '#e91e63', // Pink
-  '#00bcd4', // Cyan
-  '#ff5722', // Deep Orange
-  '#8bc34a', // Light Green
-  '#673ab7', // Deep Purple
-  '#ffeb3b', // Yellow
+  '#3498db',
+  '#2ecc71',
+  '#e74c3c',
+  '#f39c12',
+  '#9b59b6',
+  '#1abc9c',
+  '#e91e63',
+  '#00bcd4',
+  '#ff5722',
+  '#8bc34a',
+  '#673ab7',
+  '#ffeb3b',
 ];
 
-/**
- * Get color for a player based on their index
- * @param {number} index - Player index
- * @returns {string} - Hex color code
- */
-export const getPlayerColor = (index) => {
-  return PLAYER_COLORS[index % PLAYER_COLORS.length];
-};
+export const getPlayerColor = (index) => PLAYER_COLORS[index % PLAYER_COLORS.length];
 
-/**
- * Generate a deterministic color based on a string (player name)
- * @param {string} name - The string to generate color from
- * @returns {string} - Hex color code
- * @deprecated Use getPlayerColor with index instead
- */
-export const generateColorFromName = (name) => {
-  let hash = 0;
-  for (let i = 0; i < name.length; i++) {
-    hash = name.charCodeAt(i) + ((hash << 5) - hash);
-  }
-  const c = (hash & 0x00ffffff).toString(16).toUpperCase().padStart(6, '0');
-  return `#${c}`;
-};
-
-/**
- * Calculate score for a player based on round selections
- * @param {Object} player - Player object
- * @param {Object} selections - All selections for the round
- * @param {Array} bonusPoints - Bonus points array
- * @returns {number} - New total score
- */
 export const calculatePlayerScore = (player, selections, bonusPoints) => {
-  let newScore = player.score;
+  const selectionPoints = ['mostCardsPlayers', 'mostSpadesPlayers'].reduce(
+    (points, field) => selections[field].some(({ name }) => name === player.name)
+      ? points + (selections[field].length > 1 ? 1 : 2)
+      : points,
+    0
+  );
+  const cardPoints = SPECIAL_CARDS.reduce(
+    (points, { id, points: value }) =>
+      selections[`${id}Player`]?.name === player.name ? points + value : points,
+    0
+  );
+  const bonus = bonusPoints.find(({ name }) => name === player.name)?.points || 0;
 
-  // Most cards points
-  if (selections.mostCardsPlayers.some((p) => p.name === player.name)) {
-    newScore += selections.mostCardsPlayers.length > 1 ? 1 : 2;
-  }
-
-  // Most spades points
-  if (selections.mostSpadesPlayers.some((p) => p.name === player.name)) {
-    newScore += selections.mostSpadesPlayers.length > 1 ? 1 : 2;
-  }
-
-  // Special cards points
-  const cardPoints = {
-    diamondTenPlayer: 2,
-    spadeTwoPlayer: 1,
-    spadeAcePlayer: 1,
-    heartAcePlayer: 1,
-    diamondAcePlayer: 1,
-    clubAcePlayer: 1,
-  };
-
-  Object.entries(cardPoints).forEach(([cardKey, points]) => {
-    if (selections[cardKey]?.name === player.name) {
-      newScore += points;
-    }
-  });
-
-  // Bonus (whip) points
-  const playerBonus = bonusPoints.find((point) => point.name === player.name);
-  if (playerBonus) {
-    newScore += playerBonus.points;
-  }
-
-  return newScore;
+  return player.score + selectionPoints + cardPoints + bonus;
 };
 
-/**
- * Create round details object from selections
- * @param {Array} updatedPlayers - Players with updated scores
- * @param {Object} selections - All selections for the round
- * @param {Array} bonusPoints - Bonus points array
- * @returns {Object} - Round details object
- */
 export const createRoundDetails = (updatedPlayers, selections, bonusPoints) => {
   return {
     players: updatedPlayers,
     details: {
       mostCardsPlayers: selections.mostCardsPlayers.map((p) => p.name),
       mostSpadesPlayers: selections.mostSpadesPlayers.map((p) => p.name),
-      diamondTenPlayer: selections.diamondTenPlayer?.name || null,
-      spadeTwoPlayer: selections.spadeTwoPlayer?.name || null,
-      spadeAcePlayer: selections.spadeAcePlayer?.name || null,
-      heartAcePlayer: selections.heartAcePlayer?.name || null,
-      diamondAcePlayer: selections.diamondAcePlayer?.name || null,
-      clubAcePlayer: selections.clubAcePlayer?.name || null,
+      ...Object.fromEntries(SPECIAL_CARDS.map(({ id }) => [
+        `${id}Player`,
+        selections[`${id}Player`]?.name || null,
+      ])),
       whips: bonusPoints.filter((point) => point.points > 0),
     },
   };
 };
 
-/**
- * Validate round selections
- * @param {Object} selections - All selections for the round
- * @returns {Object} - Validation errors object
- */
 export const validateSelections = (selections) => {
   const errors = {};
 
@@ -131,10 +64,6 @@ export const validateSelections = (selections) => {
   return errors;
 };
 
-/**
- * Get initial selections state
- * @returns {Object} - Initial selections state
- */
 export const getInitialSelections = () => ({
   mostCardsPlayers: [],
   mostSpadesPlayers: [],
@@ -146,45 +75,24 @@ export const getInitialSelections = () => ({
   clubAcePlayer: null,
 });
 
-/**
- * Prepare chart data from rounds
- * @param {Array} rounds - Array of round objects
- * @returns {Object} - Chart data object
- */
 export const prepareChartData = (rounds) => {
-  if (rounds.length === 0) {
-    return { labels: [], datasets: [] };
-  }
+  const playerData = new Map();
 
-  const playerData = {};
-  const playerNames = [];
-
-  // First pass: collect all unique player names to assign consistent colors
-  rounds.forEach((round) => {
-    round.players.forEach((player) => {
-      if (!playerNames.includes(player.name)) {
-        playerNames.push(player.name);
-      }
-    });
-  });
-
-  // Second pass: build player data with index-based colors
   rounds.forEach((round, roundIndex) => {
     round.players.forEach((player) => {
-      if (!playerData[player.name]) {
-        const playerIndex = playerNames.indexOf(player.name);
-        playerData[player.name] = {
+      if (!playerData.has(player.name)) {
+        playerData.set(player.name, {
           scores: Array(rounds.length).fill(0),
-          color: getPlayerColor(playerIndex),
-        };
+          color: getPlayerColor(playerData.size),
+        });
       }
-      playerData[player.name].scores[roundIndex] = player.score;
+      playerData.get(player.name).scores[roundIndex] = player.score;
     });
   });
 
   return {
     labels: rounds.map((_, index) => `Ronde ${index + 1}`),
-    datasets: Object.entries(playerData).map(([name, data]) => ({
+    datasets: Array.from(playerData, ([name, data]) => ({
       label: name,
       data: data.scores,
       borderColor: data.color,

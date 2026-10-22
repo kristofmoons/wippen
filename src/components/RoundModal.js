@@ -3,9 +3,6 @@ import Modal from "react-bootstrap/Modal";
 import ScoreChart from "./ScoreChart";
 import { ROUND_DETAILS_CONFIG } from "../constants/gameConfig";
 
-/**
- * Modal component for viewing round history and score chart
- */
 const RoundModal = ({
   show,
   handleClose,
@@ -15,7 +12,6 @@ const RoundModal = ({
 }) => {
   const [showChart, setShowChart] = useState(true);
 
-  // Reset to chart view when modal opens
   useEffect(() => {
     if (show) {
       setShowChart(true);
@@ -23,7 +19,6 @@ const RoundModal = ({
     }
   }, [show, setSelectedRound]);
 
-  // Handle round selection change
   const handleRoundChange = (e) => {
     const value = e.target.value;
 
@@ -37,7 +32,6 @@ const RoundModal = ({
     }
   };
 
-  // Get display value for round detail
   const getDetailValue = (config) => {
     const value = selectedRound.details[config.key];
     if (config.isArray) {
@@ -53,7 +47,6 @@ const RoundModal = ({
       </Modal.Header>
 
       <Modal.Body>
-        {/* Round selector */}
         <div className="form-group">
           <label htmlFor="roundSelect">
             Selecteer een ronde of bekijk grafiek:
@@ -82,7 +75,6 @@ const RoundModal = ({
           </select>
         </div>
 
-        {/* Chart view */}
         {showChart && (
           <div className="mt-4">
             {rounds.length > 0 ? (
@@ -95,12 +87,10 @@ const RoundModal = ({
           </div>
         )}
 
-        {/* Round details view */}
         {!showChart && selectedRound?.players && (
           <div className="mt-4">
             <h5 className="text-center">Ronde Details</h5>
 
-            {/* Players score table */}
             <table className="table table-bordered table-hover">
               <thead className="thead-dark">
                 <tr>
@@ -111,8 +101,8 @@ const RoundModal = ({
                 </tr>
               </thead>
               <tbody>
-                {selectedRound.players.map((player, index) => (
-                  <tr key={index}>
+                {selectedRound.players.map((player) => (
+                  <tr key={player.name}>
                     <td>{player.name}</td>
                     <td className="text-center">{player.score}</td>
                   </tr>
@@ -120,13 +110,12 @@ const RoundModal = ({
               </tbody>
             </table>
 
-            {/* Round details list */}
             <div className="mt-4">
               <h5 className="text-center">Details</h5>
               <ul className="list-group">
-                {ROUND_DETAILS_CONFIG.map((config, index) => (
+                {ROUND_DETAILS_CONFIG.map((config) => (
                   <li
-                    key={index}
+                    key={config.key}
                     className="list-group-item d-flex justify-content-between"
                   >
                     <span>{config.label}</span>
@@ -134,14 +123,13 @@ const RoundModal = ({
                   </li>
                 ))}
 
-                {/* Whips/bonus points */}
                 <li className="list-group-item">
                   <h6 className="text-center">Wippen:</h6>
                   <div>
                     {selectedRound.details.whips?.length > 0 ? (
-                      selectedRound.details.whips.map((whip, index) => (
+                      selectedRound.details.whips.map((whip) => (
                         <div
-                          key={index}
+                          key={whip.name}
                           className="d-flex justify-content-between px-3"
                         >
                           <span>{whip.name}</span>

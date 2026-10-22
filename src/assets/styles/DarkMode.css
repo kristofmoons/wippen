@@ -1,10 +1,3 @@
-/* ============================================
-   Wippen Score Tracker - Dark Bar Theme
-   ============================================ */
-
-/* ============================================
-   Base Dark Mode
-   ============================================ */
 html.dark-mode,
 body.dark-mode {
   background-color: #221A17;
@@ -16,17 +9,11 @@ body.dark-mode {
   color: #E8E0D5;
 }
 
-/* ============================================
-   Title Dark Mode
-   ============================================ */
 .dark-mode h1.text-center {
   color: #FFD54F;
   text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.5);
 }
 
-/* ============================================
-   Card Dark Mode
-   ============================================ */
 .dark-mode .card {
   background: #2C2420;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
@@ -47,9 +34,6 @@ body.dark-mode {
   border-top: 1px solid #4E3B32;
 }
 
-/* ============================================
-   Form Dark Mode
-   ============================================ */
 .dark-mode .input-group {
   background: #352A25;
 }
@@ -70,9 +54,6 @@ body.dark-mode {
   color: #E8E0D5;
 }
 
-/* ============================================
-   Button Dark Mode
-   ============================================ */
 .dark-mode .btn-primary {
   background: linear-gradient(135deg, #FF8F00 0%, #E65100 100%);
 }
@@ -118,9 +99,6 @@ body.dark-mode {
   color: #fff;
 }
 
-/* ============================================
-   Table Dark Mode
-   ============================================ */
 .dark-mode .table {
   color: #E8E0D5;
 }
@@ -148,9 +126,6 @@ body.dark-mode {
   background: rgba(27, 94, 32, 0.2);
 }
 
-/* ============================================
-   Modal Dark Mode
-   ============================================ */
 .dark-mode .modal-content {
   background: #2C2420;
   color: #E8E0D5;
@@ -171,9 +146,6 @@ body.dark-mode {
   border-top: 1px solid #4E3B32;
 }
 
-/* ============================================
-   Select (react-select) Dark Mode
-   ============================================ */
 .dark-mode .select__control {
   background: #3D322C !important;
   border-color: #5D4037 !important;
@@ -225,34 +197,22 @@ body.dark-mode {
   color: #E8E0D5 !important;
 }
 
-/* ============================================
-   List Group Dark Mode
-   ============================================ */
 .dark-mode .list-group-item {
   background: #2C2420;
   color: #E8E0D5;
   border-color: #4E3B32;
 }
 
-/* ============================================
-   Alert Dark Mode
-   ============================================ */
 .dark-mode .alert-info {
   background: rgba(255, 143, 0, 0.1);
   border-color: #FF8F00;
   color: #FFB74D;
 }
 
-/* ============================================
-   Chart Dark Mode
-   ============================================ */
 .dark-mode .chart-container {
   background: #352A25;
 }
 
-/* ============================================
-   Text Dark Mode
-   ============================================ */
 .dark-mode .text-muted {
   color: #A1887F !important;
 }
@@ -261,16 +221,10 @@ body.dark-mode {
   color: #BCAAA4;
 }
 
-/* ============================================
-   Border Dark Mode
-   ============================================ */
 .dark-mode .border-bottom {
   border-color: #4E3B32 !important;
 }
 
-/* ============================================
-   Dropdown Dark Mode
-   ============================================ */
 .dark-mode .form-group label {
   color: #BCAAA4;
 }
@@ -296,9 +250,6 @@ body.dark-mode {
   color: #E8E0D5;
 }
 
-/* ============================================
-   Modal Body Buttons Dark Mode
-   ============================================ */
 .dark-mode .modal-body .btn-outline-dark {
   border-color: #A1887F;
   color: #A1887F;

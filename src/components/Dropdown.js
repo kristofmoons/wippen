@@ -1,8 +1,5 @@
 import React from 'react';
 
-/**
- * Reusable dropdown component for player selection
- */
 const Dropdown = ({ title, players, selectedPlayer, onChange, className, id }) => {
   return (
     <div className="form-group">
@@ -14,8 +11,8 @@ const Dropdown = ({ title, players, selectedPlayer, onChange, className, id }) =
         onChange={onChange}
       >
         <option value="">Selecteer...</option>
-        {players.map((player, index) => (
-          <option key={index} value={player.name}>
+        {players.map((player) => (
+          <option key={player.name} value={player.name}>
             {player.name}
           </option>
         ))}

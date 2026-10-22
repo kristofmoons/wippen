@@ -12,9 +12,6 @@ import {
   validateSelections,
 } from "../utils/gameUtils";
 
-/**
- * Modal component for adding scores at the end of each round
- */
 const ScoreModal = ({ show, handleClose, players, setPlayers, addRound }) => {
   const {
     selections,
@@ -28,30 +25,25 @@ const ScoreModal = ({ show, handleClose, players, setPlayers, addRound }) => {
     handleBonusPointsChange,
   } = useRoundSelections(players);
 
-  // Reset selections when modal opens
   useEffect(() => {
     if (show) {
       resetSelections();
     }
   }, [show, resetSelections]);
 
-  // Convert players to Select options
   const playerOptions = players.map((p) => ({ value: p.name, label: p.name }));
 
-  // Handle save scores
   const handleSaveScores = () => {
     const errors = validateSelections(selections);
     setValidationErrors(errors);
 
     if (Object.keys(errors).length > 0) return;
 
-    // Calculate new scores for all players
     const updatedPlayers = players.map((player) => ({
       ...player,
       score: calculatePlayerScore(player, selections, bonusPoints),
     }));
 
-    // Create and save round details
     const roundDetails = createRoundDetails(
       updatedPlayers,
       selections,
@@ -62,7 +54,6 @@ const ScoreModal = ({ show, handleClose, players, setPlayers, addRound }) => {
     handleClose();
   };
 
-  // Check if player is selected in multi-select
   const isPlayerSelected = (player, fieldName) => {
     return selections[fieldName].some((p) => p.name === player.name);
   };
@@ -75,7 +66,6 @@ const ScoreModal = ({ show, handleClose, players, setPlayers, addRound }) => {
 
       <Modal.Body>
         <div className="text-center mt-4">
-          {/* Multi-select rows */}
           <div className="row">
             <div className="col">
               <label className="form-label">Meeste kaarten:</label>
@@ -119,7 +109,6 @@ const ScoreModal = ({ show, handleClose, players, setPlayers, addRound }) => {
             </div>
           </div>
 
-          {/* Special cards dropdowns - rendered in pairs */}
           {[0, 2, 4].map((startIndex) => (
             <div className="row mt-2" key={startIndex}>
               {SPECIAL_CARDS.slice(startIndex, startIndex + 2).map((card) => (
@@ -139,16 +128,14 @@ const ScoreModal = ({ show, handleClose, players, setPlayers, addRound }) => {
             </div>
           ))}
 
-          {/* Bonus points section */}
           <div className="row mt-4">
             <div className="col">
               <h5>Bonus Points (Wippen):</h5>
-              {players.map((player, index) => (
+              {players.map((player) => (
                 <div
-                  key={index}
+                  key={player.name}
                   className="d-flex justify-content-between align-items-center border-bottom py-2"
                 >
-                  {/* Player name and current bonus */}
                   <div className="d-flex align-items-center ms-3">
                     <span className="font-weight-bold me-3">{player.name}</span>
                     <span className="text-muted">
@@ -156,7 +143,6 @@ const ScoreModal = ({ show, handleClose, players, setPlayers, addRound }) => {
                     </span>
                   </div>
 
-                  {/* Quick select buttons for most cards/spades */}
                   <div className="me-3">
                     <button
                       type="button"
@@ -180,7 +166,6 @@ const ScoreModal = ({ show, handleClose, players, setPlayers, addRound }) => {
                     </button>
                   </div>
 
-                  {/* Bonus points increment/decrement */}
                   <div className="me-3">
                     <button
                       type="button"
