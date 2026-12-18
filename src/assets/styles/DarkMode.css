@@ -104,7 +104,7 @@ body.dark-mode {
 }
 
 .dark-mode .table thead th {
-  background: linear-gradient(135deg, #1B5E20 0%, #0D3B13 100%);
+  background: linear-gradient(180deg, #1B5E20 0%, #0D3B13 100%);
   color: #FFD54F;
 }
 
@@ -144,57 +144,6 @@ body.dark-mode {
 .dark-mode .modal-footer {
   background: #352A25;
   border-top: 1px solid #4E3B32;
-}
-
-.dark-mode .select__control {
-  background: #3D322C !important;
-  border-color: #5D4037 !important;
-}
-
-.dark-mode .select__menu {
-  background: #3D322C !important;
-}
-
-.dark-mode .select__option {
-  background: #3D322C !important;
-  color: #E8E0D5 !important;
-}
-
-.dark-mode .select__option--is-focused {
-  background: #4E3B32 !important;
-}
-
-.dark-mode .select__option--is-selected {
-  background: #FF8F00 !important;
-  color: #fff !important;
-}
-
-.dark-mode .select__multi-value {
-  background: #FF8F00 !important;
-}
-
-.dark-mode .select__multi-value__label {
-  color: #ffffff !important;
-}
-
-.dark-mode .select__input-container {
-  color: #E8E0D5 !important;
-}
-
-.dark-mode .select__placeholder {
-  color: #A1887F !important;
-}
-
-.dark-mode .select__indicator {
-  color: #A1887F !important;
-}
-
-.dark-mode .select__indicator:hover {
-  color: #E8E0D5 !important;
-}
-
-.dark-mode .select__single-value {
-  color: #E8E0D5 !important;
 }
 
 .dark-mode .list-group-item {
@@ -266,3 +215,78 @@ body.dark-mode {
   border-color: #FF8F00 !important;
 }
 
+.dark-mode .header-subtitle {
+  color: #FFE082;
+}
+
+.dark-mode .row-action {
+  color: #A1887F;
+}
+
+.dark-mode .row-action:hover,
+.dark-mode .row-action:focus {
+  color: #FFB74D;
+}
+
+.dark-mode .row-action-danger:hover,
+.dark-mode .row-action-danger:focus {
+  color: #EF5350;
+}
+
+.dark-mode .section-title {
+  color: #BCAAA4;
+}
+
+.dark-mode .card-row {
+  border-color: #4E3B32;
+}
+
+.dark-mode .card-symbol {
+  color: #E8E0D5;
+}
+
+.dark-mode .card-red {
+  color: #EF5350 !important;
+}
+
+.dark-mode .card-row.is-invalid .card-symbol,
+.dark-mode .text-invalid,
+.dark-mode .missing-fields {
+  color: #EF5350 !important;
+}
+
+.dark-mode .round-points {
+  background: #1B5E20;
+}
+
+.dark-mode .card-stats tbody th {
+  background: #2C2420;
+  color: #E8E0D5;
+  border-color: #4E3B32;
+}
+
+
+
+/* Bootstrap draws stripes/highlights as an inset shadow over the cell,
+   so dark mode needs its own values for the table variables */
+.dark-mode .table {
+  --bs-table-bg: #2C2420;
+  --bs-table-color: #E8E0D5;
+  --bs-table-striped-bg: #352A25;
+  --bs-table-striped-color: #E8E0D5;
+  --bs-table-hover-bg: rgba(27, 94, 32, 0.2);
+  --bs-table-hover-color: #E8E0D5;
+  --bs-table-border-color: #4E3B32;
+}
+
+.dark-mode .scoreboard .leader-row td,
+.dark-mode .card-stats td.stats-best {
+  color: #FFE082;
+  --bs-table-bg-type: rgba(255, 143, 0, 0.18);
+  --bs-table-bg-state: rgba(255, 143, 0, 0.18);
+}
+
+.dark-mode .card-header .btn-outline-danger {
+  border-color: #FF8A80;
+  color: #FF8A80;
+}

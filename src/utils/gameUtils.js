@@ -17,36 +17,66 @@ const PLAYER_COLORS = [
 
 export const getPlayerColor = (index) => PLAYER_COLORS[index % PLAYER_COLORS.length];
 
-export const calculatePlayerScore = (player, selections, bonusPoints) => {
-  const selectionPoints = ['mostCardsPlayers', 'mostSpadesPlayers'].reduce(
-    (points, field) => selections[field].some(({ name }) => name === player.name)
-      ? points + (selections[field].length > 1 ? 1 : 2)
-      : points,
-    0
-  );
+const getPairPoints = (winners, name) =>
+  Array.isArray(winners) && winners.includes(name) ? (winners.length > 1 ? 1 : 2) : 0;
+
+export const getRoundPoints = (name, details) => {
+  const selectionPoints =
+    getPairPoints(details.mostCardsPlayers, name) + getPairPoints(details.mostSpadesPlayers, name);
   const cardPoints = SPECIAL_CARDS.reduce(
     (points, { id, points: value }) =>
-      selections[`${id}Player`]?.name === player.name ? points + value : points,
+      details[`${id}Player`] === name ? points + value : points,
     0
   );
-  const bonus = bonusPoints.find(({ name }) => name === player.name)?.points || 0;
+  const bonus = details.whips?.find((whip) => whip.name === name)?.points || 0;
 
-  return player.score + selectionPoints + cardPoints + bonus;
+  return selectionPoints + cardPoints + bonus;
 };
 
-export const createRoundDetails = (updatedPlayers, selections, bonusPoints) => {
+export const createRoundDetails = (selections, bonusPoints) => ({
+  mostCardsPlayers: selections.mostCardsPlayers.map((p) => p.name),
+  mostSpadesPlayers: selections.mostSpadesPlayers.map((p) => p.name),
+  ...Object.fromEntries(SPECIAL_CARDS.map(({ id }) => [
+    `${id}Player`,
+    selections[`${id}Player`]?.name || null,
+  ])),
+  whips: bonusPoints.filter((point) => point.points > 0),
+});
+
+export const selectionsFromDetails = (details, players) => {
+  const findPlayer = (name) => players.find((player) => player.name === name) || null;
+  const findPlayers = (names) => (names || []).map(findPlayer).filter(Boolean);
+
   return {
-    players: updatedPlayers,
-    details: {
-      mostCardsPlayers: selections.mostCardsPlayers.map((p) => p.name),
-      mostSpadesPlayers: selections.mostSpadesPlayers.map((p) => p.name),
-      ...Object.fromEntries(SPECIAL_CARDS.map(({ id }) => [
-        `${id}Player`,
-        selections[`${id}Player`]?.name || null,
-      ])),
-      whips: bonusPoints.filter((point) => point.points > 0),
-    },
+    mostCardsPlayers: findPlayers(details.mostCardsPlayers),
+    mostSpadesPlayers: findPlayers(details.mostSpadesPlayers),
+    ...Object.fromEntries(SPECIAL_CARDS.map(({ id }) => [
+      `${id}Player`,
+      findPlayer(details[`${id}Player`]),
+    ])),
   };
+};
+
+// Rounds store cumulative scores, so any change to a round means every
+// later round (and the current totals) must be recomputed from the details.
+export const recalculateGame = (rounds, players) => {
+  const totals = new Map();
+
+  const recalculatedRounds = rounds.map((round) => ({
+    ...round,
+    players: round.players.map(({ name }) => {
+      const score = (totals.get(name) || 0) + getRoundPoints(name, round.details);
+      totals.set(name, score);
+      return { name, score };
+    }),
+  }));
+
+  const recalculatedPlayers = players.map((player) => ({
+    ...player,
+    score: totals.get(player.name) || 0,
+  }));
+
+  return { rounds: recalculatedRounds, players: recalculatedPlayers };
 };
 
 export const validateSelections = (selections) => {
@@ -54,14 +84,30 @@ export const validateSelections = (selections) => {
 
   if (selections.mostCardsPlayers.length === 0) errors.mostCardsPlayers = true;
   if (selections.mostSpadesPlayers.length === 0) errors.mostSpadesPlayers = true;
-  if (!selections.diamondTenPlayer) errors.diamondTenPlayer = true;
-  if (!selections.spadeTwoPlayer) errors.spadeTwoPlayer = true;
-  if (!selections.spadeAcePlayer) errors.spadeAcePlayer = true;
-  if (!selections.heartAcePlayer) errors.heartAcePlayer = true;
-  if (!selections.diamondAcePlayer) errors.diamondAcePlayer = true;
-  if (!selections.clubAcePlayer) errors.clubAcePlayer = true;
+  SPECIAL_CARDS.forEach(({ id }) => {
+    if (!selections[`${id}Player`]) errors[`${id}Player`] = true;
+  });
 
   return errors;
+};
+
+export const renamePlayerInRounds = (rounds, oldName, newName) => {
+  const rename = (name) => (name === oldName ? newName : name);
+
+  return rounds.map((round) => ({
+    ...round,
+    players: round.players.map((player) => ({ ...player, name: rename(player.name) })),
+    details: {
+      ...round.details,
+      mostCardsPlayers: (round.details.mostCardsPlayers || []).map(rename),
+      mostSpadesPlayers: (round.details.mostSpadesPlayers || []).map(rename),
+      ...Object.fromEntries(SPECIAL_CARDS.map(({ id }) => [
+        `${id}Player`,
+        round.details[`${id}Player`] ? rename(round.details[`${id}Player`]) : null,
+      ])),
+      whips: (round.details.whips || []).map((whip) => ({ ...whip, name: rename(whip.name) })),
+    },
+  }));
 };
 
 export const getInitialSelections = () => ({
@@ -75,7 +121,46 @@ export const getInitialSelections = () => ({
   clubAcePlayer: null,
 });
 
-export const prepareChartData = (rounds) => {
+// For every scoring category: how often each player got it over all rounds.
+// Sweeps (whips) are summed as points instead of counted per round.
+export const getCardStats = (rounds) => {
+  const players = [];
+  rounds.forEach((round) =>
+    round.players.forEach(({ name }) => {
+      if (!players.includes(name)) players.push(name);
+    })
+  );
+
+  const countRounds = (hasIt) =>
+    Object.fromEntries(
+      players.map((name) => [name, rounds.filter((round) => hasIt(round.details, name)).length])
+    );
+
+  const rows = [
+    { key: 'mostCardsPlayers', counts: countRounds((d, name) => (d.mostCardsPlayers || []).includes(name)) },
+    { key: 'mostSpadesPlayers', counts: countRounds((d, name) => (d.mostSpadesPlayers || []).includes(name)) },
+    ...SPECIAL_CARDS.map((card) => ({
+      key: card.id,
+      counts: countRounds((d, name) => d[`${card.id}Player`] === name),
+    })),
+    {
+      key: 'whips',
+      counts: Object.fromEntries(
+        players.map((name) => [
+          name,
+          rounds.reduce(
+            (sum, round) => sum + (round.details.whips?.find((w) => w.name === name)?.points || 0),
+            0
+          ),
+        ])
+      ),
+    },
+  ];
+
+  return { players, rows };
+};
+
+export const prepareChartData = (rounds, getRoundLabel = (n) => `Ronde ${n}`) => {
   const playerData = new Map();
 
   rounds.forEach((round, roundIndex) => {
@@ -91,7 +176,7 @@ export const prepareChartData = (rounds) => {
   });
 
   return {
-    labels: rounds.map((_, index) => `Ronde ${index + 1}`),
+    labels: rounds.map((_, index) => getRoundLabel(index + 1)),
     datasets: Array.from(playerData, ([name, data]) => ({
       label: name,
       data: data.scores,

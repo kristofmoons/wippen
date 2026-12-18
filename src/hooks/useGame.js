@@ -1,38 +1,38 @@
 import { useState, useCallback } from 'react';
-import { getInitialSelections } from '../utils/gameUtils';
+import {
+  getInitialSelections,
+  recalculateGame,
+  renamePlayerInRounds,
+  selectionsFromDetails,
+} from '../utils/gameUtils';
 
 export const useRoundSelections = (players) => {
   const [selections, setSelections] = useState(getInitialSelections());
   const [bonusPoints, setBonusPoints] = useState([]);
-  const [validationErrors, setValidationErrors] = useState({});
 
-  const resetSelections = useCallback(() => {
-    setSelections(getInitialSelections());
-    setBonusPoints(players.map((player) => ({ name: player.name, points: 0 })));
-    setValidationErrors({});
+  const resetSelections = useCallback((details = null) => {
+    setSelections(details ? selectionsFromDetails(details, players) : getInitialSelections());
+    setBonusPoints(
+      players.map((player) => ({
+        name: player.name,
+        points: details?.whips?.find((whip) => whip.name === player.name)?.points || 0,
+      }))
+    );
   }, [players]);
 
-  const handleDropdownChange = useCallback((e, fieldName) => {
-    const selectedPlayer = players.find((player) => player.name === e.target.value);
-    setSelections((prev) => ({ ...prev, [fieldName]: selectedPlayer || null }));
-  }, [players]);
-
-  const handleMultiSelectChange = useCallback((selectedOptions, fieldName) => {
-    if (!selectedOptions) {
-      setSelections((prev) => ({ ...prev, [fieldName]: [] }));
-      return;
-    }
-    const selectedPlayers = selectedOptions
-      .map((option) => players.find((player) => player.name === option.value))
-      .filter(Boolean);
-    setSelections((prev) => ({ ...prev, [fieldName]: selectedPlayers }));
-  }, [players]);
+  // Tapping the selected player again clears the card
+  const toggleCardPlayer = useCallback((player, fieldName) => {
+    setSelections((prev) => ({
+      ...prev,
+      [fieldName]: prev[fieldName]?.name === player.name ? null : player,
+    }));
+  }, []);
 
   const togglePlayerInArray = useCallback((player, fieldName) => {
     setSelections((prev) => {
       const currentArray = prev[fieldName];
       const isSelected = currentArray.some((p) => p.name === player.name);
-      
+
       return {
         ...prev,
         [fieldName]: isSelected
@@ -55,83 +55,125 @@ export const useRoundSelections = (players) => {
   return {
     selections,
     bonusPoints,
-    validationErrors,
-    setValidationErrors,
     resetSelections,
-    handleDropdownChange,
-    handleMultiSelectChange,
+    toggleCardPlayer,
     togglePlayerInArray,
     handleBonusPointsChange,
   };
 };
 
-export const useGameActions = (setPlayers, setRounds) => {
-  const [playerNameError, setPlayerNameError] = useState(false);
+// Returns null when the name is valid, otherwise an error code
+const validatePlayerName = (name, players, ignoreName = null) => {
+  if (name === '') return 'empty';
+  if (players.some((player) => player.name === name && player.name !== ignoreName)) {
+    return 'duplicate';
+  }
+  return null;
+};
 
-  const addPlayer = useCallback((name) => {
-    if (name.trim() === '') {
-      setPlayerNameError(true);
-      return false;
-    }
-
-    setPlayerNameError(false);
-
-    let isDuplicate = false;
-    setPlayers((prevPlayers) => {
-      if (prevPlayers.some((player) => player.name === name.trim())) {
-        isDuplicate = true;
-        return prevPlayers;
-      }
-      return [...prevPlayers, { name: name.trim(), score: 0 }];
-    });
-
-    if (isDuplicate) {
-      setPlayerNameError(true);
-      return false;
-    }
-
-    return true;
-  }, [setPlayers]);
-
+export const useGameActions = (players, rounds, setPlayers, setRounds, t) => {
   const restartGame = useCallback(() => {
-    if (window.confirm('Weet je zeker dat je het spel wilt herstarten? Alle scores worden gewist.')) {
+    if (window.confirm(t('confirmRestart'))) {
       setPlayers([]);
       setRounds([]);
       return true;
     }
     return false;
-  }, [setPlayers, setRounds]);
+  }, [setPlayers, setRounds, t]);
 
-  const addRound = useCallback((roundDetails) => {
-    setRounds((prevRounds) => [...prevRounds, roundDetails]);
-  }, [setRounds]);
+  const addPlayer = useCallback((rawName) => {
+    const name = rawName.trim();
+    const error = validatePlayerName(name, players);
+    if (!error) {
+      setPlayers([...players, { name, score: 0 }]);
+    }
+    return error;
+  }, [players, setPlayers]);
+
+  const renamePlayer = useCallback((oldName, rawName) => {
+    const newName = rawName.trim();
+    const error = validatePlayerName(newName, players, oldName);
+    if (!error && newName !== oldName) {
+      setPlayers(players.map((p) => (p.name === oldName ? { ...p, name: newName } : p)));
+      setRounds(renamePlayerInRounds(rounds, oldName, newName));
+    }
+    return error;
+  }, [players, rounds, setPlayers, setRounds]);
+
+  const removePlayer = useCallback((name) => {
+    if (window.confirm(t('confirmRemovePlayer', { name }))) {
+      setPlayers(players.filter((player) => player.name !== name));
+    }
+  }, [players, setPlayers, t]);
+
+  const applyRounds = useCallback((nextRounds) => {
+    const game = recalculateGame(nextRounds, players);
+    setRounds(game.rounds);
+    setPlayers(game.players);
+  }, [players, setPlayers, setRounds]);
+
+  const addRound = useCallback((details) => {
+    applyRounds([...rounds, { players: players.map(({ name }) => ({ name })), details }]);
+  }, [applyRounds, rounds, players]);
+
+  const updateRound = useCallback((index, details) => {
+    applyRounds(rounds.map((round, i) => (i === index ? { ...round, details } : round)));
+  }, [applyRounds, rounds]);
 
   return {
-    playerNameError,
-    addPlayer,
     restartGame,
+    addPlayer,
+    renamePlayer,
+    removePlayer,
     addRound,
+    updateRound,
   };
 };
 
 export const useModals = () => {
   const [showScoreModal, setShowScoreModal] = useState(false);
+  const [editingRoundIndex, setEditingRoundIndex] = useState(null);
   const [showRoundModal, setShowRoundModal] = useState(false);
-  const [selectedRound, setSelectedRound] = useState(null);
+  // null shows the chart, "stats" the card statistics, a number that round
+  const [roundView, setRoundView] = useState(null);
+  const [showSettingsModal, setShowSettingsModal] = useState(false);
 
-  const openScoreModal = useCallback(() => setShowScoreModal(true), []);
-  const closeScoreModal = useCallback(() => setShowScoreModal(false), []);
-  const openRoundModal = useCallback(() => setShowRoundModal(true), []);
+  const openScoreModal = useCallback((roundIndex = null) => {
+    setEditingRoundIndex(roundIndex);
+    setShowRoundModal(false);
+    setShowScoreModal(true);
+  }, []);
+
+  const closeScoreModal = useCallback(() => {
+    setShowScoreModal(false);
+    // After editing, return to the round that was being edited
+    if (editingRoundIndex !== null) {
+      setRoundView(editingRoundIndex);
+      setShowRoundModal(true);
+    }
+  }, [editingRoundIndex]);
+
+  const openRoundModal = useCallback((roundIndex = null) => {
+    setRoundView(roundIndex);
+    setShowRoundModal(true);
+  }, []);
+
   const closeRoundModal = useCallback(() => setShowRoundModal(false), []);
+  const openSettingsModal = useCallback(() => setShowSettingsModal(true), []);
+  const closeSettingsModal = useCallback(() => setShowSettingsModal(false), []);
 
   return {
     showScoreModal,
+    editingRoundIndex,
     showRoundModal,
-    selectedRound,
-    setSelectedRound,
+    roundView,
+    setRoundView,
+    showSettingsModal,
     openScoreModal,
     closeScoreModal,
     openRoundModal,
     closeRoundModal,
+    openSettingsModal,
+    closeSettingsModal,
   };
 };

@@ -11,6 +11,7 @@ import {
   Legend,
 } from "chart.js";
 import { prepareChartData } from "../utils/gameUtils";
+import { useTranslation } from "../i18n/LanguageContext";
 
 ChartJS.register(
   CategoryScale,
@@ -22,11 +23,11 @@ ChartJS.register(
   Legend
 );
 
-const getChartOptions = (isDarkMode) => {
-  const textColor = isDarkMode ? "#ffffff" : "#666666";
+const getChartOptions = (isDarkMode, t) => {
+  const textColor = isDarkMode ? "#ffffff" : "#5D4037";
   const gridColor = isDarkMode
     ? "rgba(255, 255, 255, 0.1)"
-    : "rgba(0, 0, 0, 0.1)";
+    : "rgba(93, 64, 55, 0.15)";
 
   return {
     responsive: true,
@@ -40,14 +41,14 @@ const getChartOptions = (isDarkMode) => {
       },
       title: {
         display: true,
-        text: "Score Verloop",
+        text: t("chartTitle"),
         font: { size: 18 },
         color: textColor,
       },
       tooltip: {
         callbacks: {
           label: (context) =>
-            `${context.dataset.label || ""}: ${context.parsed.y} punten`,
+            t("chartPoints", { name: context.dataset.label || "", n: context.parsed.y }),
         },
       },
     },
@@ -56,7 +57,7 @@ const getChartOptions = (isDarkMode) => {
         beginAtZero: true,
         title: {
           display: true,
-          text: "Cumulatieve Score",
+          text: t("chartYAxis"),
           color: textColor,
         },
         ticks: {
@@ -69,7 +70,7 @@ const getChartOptions = (isDarkMode) => {
       x: {
         title: {
           display: true,
-          text: "Ronde",
+          text: t("chartXAxis"),
           color: textColor,
         },
         ticks: {
@@ -85,7 +86,8 @@ const getChartOptions = (isDarkMode) => {
 
 const ScoreChart = ({ rounds }) => {
   const [isDarkMode, setIsDarkMode] = useState(false);
-  const chartData = prepareChartData(rounds);
+  const { t } = useTranslation();
+  const chartData = prepareChartData(rounds, (n) => t("round", { n }));
 
   useEffect(() => {
     const checkDarkMode = () => {
@@ -105,7 +107,7 @@ const ScoreChart = ({ rounds }) => {
 
   return (
     <div className="chart-container" style={{ height: "400px" }}>
-      <Line data={chartData} options={getChartOptions(isDarkMode)} />
+      <Line data={chartData} options={getChartOptions(isDarkMode, t)} />
     </div>
   );
 };

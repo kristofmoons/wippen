@@ -1,8 +1,11 @@
 import MainPage from './pages/MainPage';
+import { LanguageProvider } from './i18n/LanguageContext';
 
 function App() {
   return (
-    <MainPage />
+    <LanguageProvider>
+      <MainPage />
+    </LanguageProvider>
   );
 }
 

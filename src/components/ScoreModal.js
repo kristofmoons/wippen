@@ -1,200 +1,165 @@
-import React, { useEffect } from "react";
+import React, { useState } from "react";
 import Modal from "react-bootstrap/Modal";
-import Select from "react-select";
-import { TbCardsFilled } from "react-icons/tb";
-import { GiSpades } from "react-icons/gi";
-import Dropdown from "./Dropdown";
 import { useRoundSelections } from "../hooks/useGame";
+import { useTranslation } from "../i18n/LanguageContext";
 import { SPECIAL_CARDS } from "../constants/gameConfig";
 import {
-  calculatePlayerScore,
   createRoundDetails,
+  getRoundPoints,
   validateSelections,
 } from "../utils/gameUtils";
 
-const ScoreModal = ({ show, handleClose, players, setPlayers, addRound }) => {
+// A labelled row of player buttons; `isActive` decides which are pressed
+const PlayerChipRow = ({ label, points, labelClassName, invalid, players, isActive, onToggle }) => (
+  <div className={`card-row ${invalid ? "is-invalid" : ""}`}>
+    <span className={`card-symbol ${labelClassName || ""}`}>
+      {label}
+      <small className="card-points">{points}</small>
+    </span>
+    <div className="player-chips" role="group" aria-label={label}>
+      {players.map((player) => {
+        const active = isActive(player);
+        return (
+          <button
+            key={player.name}
+            type="button"
+            className={`btn btn-outline-dark player-chip ${active ? "active" : ""}`}
+            aria-pressed={active}
+            onClick={() => onToggle(player)}
+          >
+            {player.name}
+          </button>
+        );
+      })}
+    </div>
+  </div>
+);
+
+const ScoreModal = ({ show, handleClose, players, onSave, initialDetails, title }) => {
+  const { t } = useTranslation();
   const {
     selections,
     bonusPoints,
-    validationErrors,
-    setValidationErrors,
     resetSelections,
-    handleDropdownChange,
-    handleMultiSelectChange,
+    toggleCardPlayer,
     togglePlayerInArray,
     handleBonusPointsChange,
   } = useRoundSelections(players);
 
-  useEffect(() => {
-    if (show) {
-      resetSelections();
-    }
-  }, [show, resetSelections]);
+  // Errors only show after the first save attempt, then update live
+  const [attemptedSave, setAttemptedSave] = useState(false);
+  const errors = attemptedSave ? validateSelections(selections) : {};
 
-  const playerOptions = players.map((p) => ({ value: p.name, label: p.name }));
+  const handleEnter = () => {
+    setAttemptedSave(false);
+    resetSelections(initialDetails);
+  };
+
+  const draftDetails = createRoundDetails(selections, bonusPoints);
+
+  const fieldLabels = {
+    mostCardsPlayers: t("mostCards"),
+    mostSpadesPlayers: t("mostSpades"),
+    ...Object.fromEntries(SPECIAL_CARDS.map((card) => [`${card.id}Player`, card.symbol])),
+  };
+  const missingFields = Object.keys(errors).map((field) => fieldLabels[field]);
 
   const handleSaveScores = () => {
-    const errors = validateSelections(selections);
-    setValidationErrors(errors);
+    setAttemptedSave(true);
+    if (Object.keys(validateSelections(selections)).length > 0) return;
 
-    if (Object.keys(errors).length > 0) return;
-
-    const updatedPlayers = players.map((player) => ({
-      ...player,
-      score: calculatePlayerScore(player, selections, bonusPoints),
-    }));
-
-    const roundDetails = createRoundDetails(
-      updatedPlayers,
-      selections,
-      bonusPoints
-    );
-    setPlayers(updatedPlayers);
-    addRound(roundDetails);
+    onSave(draftDetails);
     handleClose();
   };
 
-  const isPlayerSelected = (player, fieldName) => {
-    return selections[fieldName].some((p) => p.name === player.name);
-  };
+  // Several players can be selected for a tie (worth 1 point each instead of 2)
+  const renderMostRow = (fieldName, label) => (
+    <PlayerChipRow
+      label={label}
+      points={t("mostPoints")}
+      labelClassName="card-label-text"
+      invalid={errors[fieldName]}
+      players={players}
+      isActive={(player) => selections[fieldName].some((p) => p.name === player.name)}
+      onToggle={(player) => togglePlayerInArray(player, fieldName)}
+    />
+  );
 
   return (
-    <Modal show={show} onHide={handleClose}>
+    <Modal aria-labelledby="score-modal-title" show={show} onHide={handleClose} onEnter={handleEnter}>
       <Modal.Header closeButton>
-        <Modal.Title>Score toevoegen</Modal.Title>
+        <Modal.Title id="score-modal-title">{title || t("addScoresTitle")}</Modal.Title>
       </Modal.Header>
 
       <Modal.Body>
-        <div className="text-center mt-4">
-          <div className="row">
-            <div className="col">
-              <label className="form-label">Meeste kaarten:</label>
-              <Select
-                isMulti
-                name="mostCardsPlayers"
-                options={playerOptions}
-                className={`basic-multi-select ${
-                  validationErrors.mostCardsPlayers ? "is-invalid" : ""
-                }`}
-                classNamePrefix="select"
-                value={selections.mostCardsPlayers.map((p) => ({
-                  value: p.name,
-                  label: p.name,
-                }))}
-                onChange={(selected) =>
-                  handleMultiSelectChange(selected, "mostCardsPlayers")
-                }
-                placeholder="Selecteer..."
-              />
-            </div>
-            <div className="col">
-              <label className="form-label">Meeste ♠:</label>
-              <Select
-                isMulti
-                name="mostSpadesPlayers"
-                options={playerOptions}
-                className={`basic-multi-select ${
-                  validationErrors.mostSpadesPlayers ? "is-invalid" : ""
-                }`}
-                classNamePrefix="select"
-                value={selections.mostSpadesPlayers.map((p) => ({
-                  value: p.name,
-                  label: p.name,
-                }))}
-                onChange={(selected) =>
-                  handleMultiSelectChange(selected, "mostSpadesPlayers")
-                }
-                placeholder="Selecteer..."
-              />
-            </div>
-          </div>
+        <h6 className="section-title">{t("mostTitle")}</h6>
+        {renderMostRow("mostCardsPlayers", t("mostCards"))}
+        {renderMostRow("mostSpadesPlayers", t("mostSpades"))}
 
-          {[0, 2, 4].map((startIndex) => (
-            <div className="row mt-2" key={startIndex}>
-              {SPECIAL_CARDS.slice(startIndex, startIndex + 2).map((card) => (
-                <div className="col" key={card.id}>
-                  <Dropdown
-                    id={card.id}
-                    title={card.label}
-                    players={players}
-                    selectedPlayer={selections[`${card.id}Player`]?.name || ""}
-                    onChange={(e) => handleDropdownChange(e, `${card.id}Player`)}
-                    className={
-                      validationErrors[`${card.id}Player`] ? "is-invalid" : ""
-                    }
-                  />
-                </div>
-              ))}
-            </div>
-          ))}
+        <h6 className="section-title mt-4">{t("cardsHeld")}</h6>
+        {SPECIAL_CARDS.map((card) => {
+          const fieldName = `${card.id}Player`;
+          return (
+            <PlayerChipRow
+              key={card.id}
+              label={card.symbol}
+              points={`+${card.points}`}
+              labelClassName={card.red ? "card-red" : ""}
+              invalid={errors[fieldName]}
+              players={players}
+              isActive={(player) => selections[fieldName]?.name === player.name}
+              onToggle={(player) => toggleCardPlayer(player, fieldName)}
+            />
+          );
+        })}
 
-          <div className="row mt-4">
-            <div className="col">
-              <h5>Bonus Points (Wippen):</h5>
-              {players.map((player) => (
-                <div
-                  key={player.name}
-                  className="d-flex justify-content-between align-items-center border-bottom py-2"
+        <h6 className="section-title mt-4">{t("bonusTitle")}</h6>
+        {players.map((player) => {
+          const bonus = bonusPoints.find((p) => p.name === player.name)?.points || 0;
+          return (
+            <div key={player.name} className="bonus-row border-bottom">
+              <span className="bonus-name">{player.name}</span>
+
+              <div className="bonus-stepper">
+                <button
+                  type="button"
+                  className="btn btn-outline-danger bonus-btn"
+                  onClick={() => handleBonusPointsChange(player.name, -1)}
+                  disabled={bonus === 0}
+                  aria-label={t("decreaseBonus", { name: player.name })}
                 >
-                  <div className="d-flex align-items-center ms-3">
-                    <span className="font-weight-bold me-3">{player.name}</span>
-                    <span className="text-muted">
-                      ({bonusPoints.find((p) => p.name === player.name)?.points || 0})
-                    </span>
-                  </div>
+                  −
+                </button>
+                <span className="bonus-count">{bonus}</span>
+                <button
+                  type="button"
+                  className="btn btn-outline-success bonus-btn"
+                  onClick={() => handleBonusPointsChange(player.name, 1)}
+                  aria-label={t("increaseBonus", { name: player.name })}
+                >
+                  +
+                </button>
+              </div>
 
-                  <div className="me-3">
-                    <button
-                      type="button"
-                      className={`btn btn-outline-dark btn-sm mx-1 ${
-                        isPlayerSelected(player, "mostCardsPlayers") ? "active" : ""
-                      }`}
-                      onClick={() => togglePlayerInArray(player, "mostCardsPlayers")}
-                      title="Meeste kaarten"
-                    >
-                      <TbCardsFilled />
-                    </button>
-                    <button
-                      type="button"
-                      className={`btn btn-outline-dark btn-sm mx-1 ${
-                        isPlayerSelected(player, "mostSpadesPlayers") ? "active" : ""
-                      }`}
-                      onClick={() => togglePlayerInArray(player, "mostSpadesPlayers")}
-                      title="Meeste schoppen"
-                    >
-                      <GiSpades />
-                    </button>
-                  </div>
-
-                  <div className="me-3">
-                    <button
-                      type="button"
-                      className="btn btn-outline-danger btn-sm mx-1"
-                      onClick={() => handleBonusPointsChange(player.name, -1)}
-                    >
-                      -
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-outline-success btn-sm mx-1"
-                      onClick={() => handleBonusPointsChange(player.name, 1)}
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-              ))}
+              <span className="round-points" title={t("pointsThisRound")}>
+                +{getRoundPoints(player.name, draftDetails)}
+              </span>
             </div>
-          </div>
-        </div>
+          );
+        })}
       </Modal.Body>
 
       <Modal.Footer>
+        {missingFields.length > 0 && (
+          <div className="missing-fields w-100" role="alert">
+            {t("missingFields", { fields: missingFields.join(", ") })}
+          </div>
+        )}
         <button className="btn btn-secondary" onClick={handleClose}>
-          Sluiten
+          {t("close")}
         </button>
-        <button className="btn btn-danger" onClick={handleSaveScores}>
-          Voeg scores toe
+        <button className="btn btn-primary" onClick={handleSaveScores}>
+          {initialDetails ? t("saveChanges") : t("saveScores")}
         </button>
       </Modal.Footer>
     </Modal>
